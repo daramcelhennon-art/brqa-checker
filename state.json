@@ -12020,5 +12020,9 @@
   "1796058627.397609": {
     "checked_at": "2026-11-30T17:30:00Z",
     "verdict": "clean_figi_missing"
+  },
+  "1796059473.361769": {
+    "checked_at": "2026-11-30T00:00:00Z",
+    "verdict": "clean_figi"
   }
 }
