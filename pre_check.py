@@ -446,7 +446,9 @@ def process_message(br: BondRadar, msg: dict, delta_path: str) -> str:
     # Same issuer can have multiple deals in different currencies (e.g. USD + CNH).
     # Extract the first currency code from the Slack headline and from the matched
     # BR deal's own headline; flag if they differ.
-    _CCY_CODES = r'(EUR|USD|GBP|CHF|JPY|AUD|CAD|SGD|HKD|NOK|SEK|NZD|CNH|CNY)'
+    # Require currency code to be immediately followed by a digit (e.g. EUR500m)
+    # so we don't match currency codes embedded in company names (e.g. CNH Industrial).
+    _CCY_CODES = r'(EUR|USD|GBP|CHF|JPY|AUD|CAD|SGD|HKD|NOK|SEK|NZD|CNH|CNY)(?=\d)'
     _ccy_re = re.compile(_CCY_CODES, re.IGNORECASE)
     slack_first_line = text.splitlines()[0] if text else ""
     slack_ccy_m = _ccy_re.search(slack_first_line)
