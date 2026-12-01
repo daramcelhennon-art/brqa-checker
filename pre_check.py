@@ -436,23 +436,27 @@ def process_message(br: BondRadar, msg: dict, delta_path: str) -> str:
         return "needs_ai"
 
     # ── 2b. Currency-aware deal selection ────────────────────────────────────
-    # When the Slack headline contains CCY+digit (e.g. EUR500m, CNH3bn), prefer
-    # the hit whose headline has that currency. This handles issuers with parallel
-    # deals in different currencies (e.g. a USD deal and a CNH deal for the same
-    # borrower). CCY must be followed immediately by a digit so we don't match
-    # currency codes embedded in company names (e.g. "CNH Industrial").
-    _CCY_SIZE_RE = re.compile(
-        r'(EUR|USD|GBP|CHF|JPY|AUD|CAD|SGD|HKD|NOK|SEK|NZD|CNH|CNY)(?=\d)',
+    # Prefer the hit whose headline currency matches the Slack message currency.
+    # This handles issuers with parallel deals in different currencies (e.g. a
+    # USD deal and a CNH deal for the same borrower).
+    # Search for the currency AFTER the issuer name so we don't mistake a
+    # currency code that is part of the issuer name (e.g. "CNH Industrial")
+    # for the deal currency. \b word-boundary matches all forms: EUR500m,
+    # EUR bmk, EUR benchmark, EUR WNG, bare EUR, etc.
+    _CCY_RE = re.compile(
+        r'\b(EUR|USD|GBP|CHF|JPY|AUD|CAD|SGD|HKD|NOK|SEK|NZD|CNH|CNY)\b',
         re.IGNORECASE,
     )
     slack_first_line = text.splitlines()[0] if text else ""
-    slack_ccy_m = _CCY_SIZE_RE.search(slack_first_line)
+    _issuer_pos = slack_first_line.upper().find(issuer.upper())
+    _ccy_search_from = (_issuer_pos + len(issuer)) if _issuer_pos >= 0 else 0
+    slack_ccy_m = _CCY_RE.search(slack_first_line, _ccy_search_from)
     slack_ccy = slack_ccy_m.group(1).upper() if slack_ccy_m else None
 
     deal = hits[0]
     if slack_ccy and len(hits) > 1:
         for h in hits:
-            h_ccy_m = _CCY_SIZE_RE.search(h.get("headline") or "")
+            h_ccy_m = _CCY_RE.search(h.get("headline") or "")
             if h_ccy_m and h_ccy_m.group(1).upper() == slack_ccy:
                 deal = h
                 break
@@ -466,7 +470,7 @@ def process_message(br: BondRadar, msg: dict, delta_path: str) -> str:
     # Flag only if, after trying all hits, we still have a currency mismatch —
     # meaning there is genuinely no BR entry for the slack currency.
     if slack_ccy:
-        deal_ccy_m = _CCY_SIZE_RE.search(headline)
+        deal_ccy_m = _CCY_RE.search(headline)
         deal_ccy = deal_ccy_m.group(1).upper() if deal_ccy_m else None
         if deal_ccy and deal_ccy != slack_ccy:
             mention = ""
