@@ -224,7 +224,7 @@
 | SGD | `SORA+` | — |
 | SEK | `MS+` | `S+` |
 
-Strip source tenor prefixes (`3mS+`, `6mE+`, `3mL+`). Primary spread only (Gilts for GBP, Treasuries for USD); never post-reset margin.
+Strip source tenor prefixes (`3mS+`, `6mE+`, `3mL+`). Primary spread only (Gilts for GBP, Treasuries for USD). For EUR reset bonds (T2/AT1) the reset margin IS the launch MS spread — `MS+X` in the spread field is always correct even if the source also quotes a government bond equivalent (B+/DBR/OBL); NEVER flag `MS+X` as "post-first-reset margin, not the launch spread" — that characterisation is wrong. 14798414 (2026-12-01).
 
 ## BOOK-LINE RULES (summary)
 - **`Book update:` = genuine demand figure only, own line, timing appended after on the same line** — e.g. `Book update: Books over EUR1.2bn. Books open, today's business.`; if no demand figure, timing/sizing goes inline at end of paragraph with no prefix
