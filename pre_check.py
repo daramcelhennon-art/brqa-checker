@@ -435,30 +435,40 @@ def process_message(br: BondRadar, msg: dict, delta_path: str) -> str:
         print(f"  {ts}: issuer '{issuer}' not found in BR — deferring to Claude")
         return "needs_ai"
 
+    # ── 2b. Currency-aware deal selection ────────────────────────────────────
+    # When the Slack headline contains CCY+digit (e.g. EUR500m, CNH3bn), prefer
+    # the hit whose headline has that currency. This handles issuers with parallel
+    # deals in different currencies (e.g. a USD deal and a CNH deal for the same
+    # borrower). CCY must be followed immediately by a digit so we don't match
+    # currency codes embedded in company names (e.g. "CNH Industrial").
+    _CCY_SIZE_RE = re.compile(
+        r'(EUR|USD|GBP|CHF|JPY|AUD|CAD|SGD|HKD|NOK|SEK|NZD|CNH|CNY)(?=\d)',
+        re.IGNORECASE,
+    )
+    slack_first_line = text.splitlines()[0] if text else ""
+    slack_ccy_m = _CCY_SIZE_RE.search(slack_first_line)
+    slack_ccy = slack_ccy_m.group(1).upper() if slack_ccy_m else None
+
     deal = hits[0]
+    if slack_ccy and len(hits) > 1:
+        for h in hits:
+            h_ccy_m = _CCY_SIZE_RE.search(h.get("headline") or "")
+            if h_ccy_m and h_ccy_m.group(1).upper() == slack_ccy:
+                deal = h
+                break
+
     cat = deal.get("_category", "hg")
     deal_id = deal["id"]
     headline = deal.get("headline") or ""
     stage = _stage_from_headline(headline) or "unknown"
     print(f"  {ts}: matched deal {deal_id} ({headline[:60]}) stage={stage}")
 
-    # ── 2b. Currency cross-check — guard against wrong-deal match ─────────
-    # Same issuer can have multiple deals in different currencies (e.g. USD + CNH).
-    # Extract the first currency code from the Slack headline and from the matched
-    # BR deal's own headline; flag if they differ.
-    # Require currency code to be immediately followed by a digit (e.g. EUR500m)
-    # so we don't match currency codes embedded in company names (e.g. CNH Industrial).
-    _CCY_CODES = r'(EUR|USD|GBP|CHF|JPY|AUD|CAD|SGD|HKD|NOK|SEK|NZD|CNH|CNY)(?=\d)'
-    _ccy_re = re.compile(_CCY_CODES, re.IGNORECASE)
-    slack_first_line = text.splitlines()[0] if text else ""
-    slack_ccy_m = _ccy_re.search(slack_first_line)
-    deal_ccy_m  = _ccy_re.search(headline)
-    if slack_ccy_m and deal_ccy_m:
-        slack_ccy = slack_ccy_m.group(1).upper()
-        deal_ccy  = deal_ccy_m.group(1).upper()
-        if slack_ccy != deal_ccy:
-            # Post this critical flag and still defer to Claude so the full AI
-            # walk also runs — there may be a correct entry that Claude can find.
+    # Flag only if, after trying all hits, we still have a currency mismatch —
+    # meaning there is genuinely no BR entry for the slack currency.
+    if slack_ccy:
+        deal_ccy_m = _CCY_SIZE_RE.search(headline)
+        deal_ccy = deal_ccy_m.group(1).upper() if deal_ccy_m else None
+        if deal_ccy and deal_ccy != slack_ccy:
             mention = ""
             reactor_id = None
             for r in (msg.get("reactions") or []):
@@ -471,15 +481,15 @@ def process_message(br: BondRadar, msg: dict, delta_path: str) -> str:
                 f"{mention}:warning: BR QA — id `{deal_id}` at {stage.replace('_',' ').title()} "
                 f"— currency mismatch\n"
                 f"Fix:\n"
-                f"• `deal` — Slack message is a **{slack_ccy}** deal but matched BR deal "
-                f"{deal_id} is **{deal_ccy}**; likely wrong deal matched — check that the "
-                f"{slack_ccy} deal has its own BR entry and was updated separately\n"
+                f"• `deal` — Slack message is a **{slack_ccy}** deal but no BR entry found "
+                f"with that currency; closest match {deal_id} is **{deal_ccy}** — check that "
+                f"the {slack_ccy} deal has its own BR entry and was updated separately\n"
                 f"_(automated · BR QA Checker · pre-check)_"
             )
             _post(CHANNEL, ts, post_text)
             _react(CHANNEL, ts, "exclamation")
             _write_delta(delta_path, ts, "flagged")
-            print(f"  {ts}: currency mismatch {slack_ccy} vs deal {deal_ccy} — flagged")
+            print(f"  {ts}: currency mismatch {slack_ccy} vs all hits — flagged")
             return "flagged"
 
     # ── 3. Mechanical checks ───────────────────────────────────────────────
