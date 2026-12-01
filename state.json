@@ -12124,5 +12124,9 @@
   "1796129669.290089": {
     "checked_at": "2026-12-01T12:56:05Z",
     "verdict": "clean_figi_missing"
+  },
+  "1796129999.613419": {
+    "checked_at": "2026-12-01T13:08:36.943436Z",
+    "verdict": "clean_figi"
   }
 }
