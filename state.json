@@ -12364,5 +12364,9 @@
   "1796230094.199719": {
     "checked_at": "2026-12-02T16:50:00Z",
     "verdict": "flagged"
+  },
+  "1796230224.970799": {
+    "checked_at": "2026-12-02T16:57:00Z",
+    "verdict": "clean_figi_missing"
   }
 }
