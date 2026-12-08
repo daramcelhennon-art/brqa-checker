@@ -12728,5 +12728,9 @@
   "1796739680.166269": {
     "checked_at": "2026-12-08T14:45:32Z",
     "verdict": "clean_figi_missing"
+  },
+  "1796745501.147469": {
+    "checked_at": "2026-12-08T16:30:00Z",
+    "verdict": "flagged"
   }
 }
