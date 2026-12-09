@@ -176,9 +176,9 @@ jobs:
           ")
           # Check if auth-related
           if grep -qiE "(401|403|cf_authorization|cloudflare|authentication.*fail|cookie.*expir|unauthorized|HTTPError.*401|HTTPError.*403)" logs/qa.log 2>/dev/null; then
-            MSG="⚠️ BR QA — possible stale cookie\n<@U0B2AGE8449> Run failed with an authentication error. Please refresh \`CF_AUTHORIZATION\` in GitHub secrets.\n<${PERMALINK}|View message →>"
+            MSG="🚨👨🏻‍🔧 BR QA — possible stale cookie\n<@U0B2AGE8449> Run failed with an authentication error. Please refresh \`CF_AUTHORIZATION\` in GitHub secrets.\n<${PERMALINK}|View message →>"
           else
-            MSG="⚠️ BR QA — run failed\n<@U0B2AGE8449> A QA run failed unexpectedly. Please check the GitHub Actions logs.\n<${PERMALINK}|View message →>"
+            MSG="⏳👨🏻‍🔧 BR QA — run failed\n<@U0B2AGE8449> A QA run failed unexpectedly. Please check the GitHub Actions logs.\n<${PERMALINK}|View message →>"
           fi
           curl -s -X POST https://slack.com/api/chat.postMessage \
             -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
