@@ -159,3 +159,23 @@ jobs:
             git commit -m "state: qa ${{ inputs.message_ts }}" || true
             git push || true
           fi
+
+      - name: Notify on auth failure
+        if: always()
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          MESSAGE_JSON: ${{ inputs.message_json }}
+        run: |
+          if grep -qiE "(401|403|cf_authorization|cloudflare|authentication.*fail|cookie.*expir|unauthorized|HTTPError.*401|HTTPError.*403)" logs/qa.log 2>/dev/null; then
+            PERMALINK=$(python3 -c "
+          import os, json
+          msg = json.loads(os.environ['MESSAGE_JSON'])
+          ts = msg.get('ts','').replace('.','')
+          channel = msg.get('channel', '')
+          print(f'https://9fin.slack.com/archives/{channel}/p{ts}')
+          ")
+            curl -s -X POST https://slack.com/api/chat.postMessage \
+              -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "{\"channel\":\"C0CRLH2GN2C\",\"text\":\"⚠️ BR QA — possible stale cookie\n<@U0B2AGE8449> Run failed with an authentication error. Please refresh \`CF_AUTHORIZATION\` in GitHub secrets.\n<${PERMALINK}|View message →>\"}"
+          fi
