@@ -171,8 +171,7 @@ jobs:
           import os, json
           msg = json.loads(os.environ['MESSAGE_JSON'])
           ts = msg.get('ts','').replace('.','')
-          channel = msg.get('channel', '')
-          print(f'https://9fin.slack.com/archives/{channel}/p{ts}')
+          print(f'https://9fin.slack.com/archives/C09JX51GAKH/p{ts}')
           ")
           # No log file = failed before QA started (cookie refresh stage); auth errors in log = stale cookie
           if [ ! -f logs/qa.log ] || grep -qiE "(401|403|cf_authorization|cloudflare|authentication.*fail|cookie.*expir|unauthorized|HTTPError.*401|HTTPError.*403)" logs/qa.log 2>/dev/null; then
