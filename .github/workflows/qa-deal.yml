@@ -128,6 +128,14 @@ jobs:
             2>&1 | tee -a logs/qa.log
           echo "=== done $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" | tee -a logs/qa.log
 
+      - name: Check for silent auth failure
+        if: steps.precheck.outputs.pre_check_result == 'needs_ai'
+        run: |
+          if grep -qiE "(cloudflare access|sign in.*challenge|CF_Authorization.*rejected|being rejected by Cloudflare|BondRadar API is unreachable)" logs/qa.log 2>/dev/null; then
+            echo "Silent auth failure — Cloudflare Access rejected the CF_Authorization cookie"
+            exit 1
+          fi
+
       - name: Merge state delta + apply reaction
         if: always()
         env:
