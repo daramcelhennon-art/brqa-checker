@@ -128,8 +128,12 @@ def main() -> int:
     candidates = []
     for m in msgs:
         ts = m.get("ts")
-        if not ts or ts in state:
+        if not ts:
             continue
+        if ts in state:
+            existing = state.get(ts)
+            if not (isinstance(existing, dict) and existing.get("verdict") == "error_api_unavailable"):
+                continue
         reactions = {r.get("name") for r in (m.get("reactions") or [])}
         if not reactions & {"white_check_mark"}:
             continue
