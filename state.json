@@ -13020,5 +13020,9 @@
   "1797429629.358529": {
     "checked_at": "2026-12-16T00:00:00Z",
     "verdict": "skipped"
+  },
+  "1797451474.687649": {
+    "checked_at": 1797453384,
+    "verdict": "error_api_unavailable"
   }
 }
