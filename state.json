@@ -13060,5 +13060,9 @@
   "1797601938.180309": {
     "checked_at": "2026-12-18T00:00:00Z",
     "verdict": "skipped"
+  },
+  "1797850149.373759": {
+    "checked_at": "2026-12-21T00:00:00Z",
+    "verdict": "clean_figi_missing"
   }
 }
